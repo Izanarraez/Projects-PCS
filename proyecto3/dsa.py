@@ -2,8 +2,8 @@
 # Implementación académica. SHA-256 y firma se integran aparte.
 
 import secrets
-import hashlib  # Solo para las pruebas
 import unittest
+import firma as fm
 
 
 # =================================================================
@@ -38,7 +38,7 @@ def inverso_modular(numero, modulo):
     return t_anterior % modulo
 
 
-def es_primo(n, rondas=40):
+def es_primo(n, rondas):
     # Test de primalidad Miller-Rabin
     if n < 2:
         return False
@@ -75,13 +75,13 @@ def es_primo(n, rondas=40):
 # 2. GENERACIÓN DE PARÁMETROS Y CLAVES
 # =================================================================
 
-def generar_primo(bits):
+def generar_primo(bits, rondas=56):
     # Generar un número primo probable del tamaño indicado
     while True:
         numero = secrets.randbits(bits)
         numero = numero | (1 << (bits - 1))  # Primer bit a 1
         numero = numero | 1                 # Último bit a 1 (impar)
-        if es_primo(numero):
+        if es_primo(numero,rondas=rondas):
             return numero
 
 
@@ -89,13 +89,16 @@ def generar_p_q(bits_p=2048):
     # Generar p y q de forma que q divida a p-1
     if bits_p not in (2048, 3072):
         raise ValueError("p debe tener 2048 o 3072 bits")
-    q = generar_primo(256)
+    
+    rondas = 56 if bits_p == 2048 else 64
+
+    q = generar_primo(256, rondas=rondas)
     while True:
         # p = multiplicador * q + 1
         multiplicador = secrets.randbits(bits_p - 256 + 1)
         multiplicador = multiplicador - multiplicador % 2
         p = multiplicador * q + 1
-        if p.bit_length() == bits_p and es_primo(p):
+        if p.bit_length() == bits_p and es_primo(p, rondas=rondas):
             return p, q
 
 
@@ -123,7 +126,7 @@ def generar_claves(p, q, g):
 # 3. VERIFICACIÓN DE FIRMA
 # =================================================================
 
-def verificar_firma(mensaje, r, s, p, q, g, y, sha256):
+def verificar_firma(mensaje, r, s, p, q, g, y):
     """Recibe parámetros públicos válidos y una función SHA-256.
     La función SHA-256 recibe bytes y devuelve 32 bytes.
     """
@@ -134,7 +137,7 @@ def verificar_firma(mensaje, r, s, p, q, g, y, sha256):
     if not (1 < y < p) or potencia_modular(y, q, p) != 1:
         return False
     # 2. Calcular el hash y convertirlo en entero
-    resumen = sha256(mensaje)
+    resumen = fm.sha256_bytes(mensaje)
     if not isinstance(resumen, bytes) or len(resumen) != 32:
         raise ValueError("SHA-256 debe devolver 32 bytes")
     z = int.from_bytes(resumen, "big")
@@ -188,11 +191,6 @@ R = int('EACE8BDBBE353C432A795D9EC556C6D021F7A03F42C36E9BC87E4AC7932CC809',16)
 S = int('7081E175455F9247B812B74583E9E94F9EA79BD640DC962533B0680793A38D53',16)
 
 
-def hash_de_prueba(mensaje):
-    # hashlib se usa SOLO en las pruebas, hasta integrar el SHA del compañero.
-    return hashlib.sha256(mensaje).digest()
-
-
 class PruebasDSA(unittest.TestCase):
     def test_potencia(self):
         self.assertEqual(potencia_modular(5, 3, 7), 6)
@@ -222,7 +220,7 @@ class PruebasDSA(unittest.TestCase):
         self.assertEqual(y, pow(g, x, p))
 
     def test_firma_valida(self):
-        self.assertTrue(verificar_firma(b'sample', R, S, P, Q, G, Y, hash_de_prueba))
+        self.assertTrue(verificar_firma(b'sample', R, S, P, Q, G, Y))
 
     def test_mensaje_alterado(self):
         # s (0x73) -> r (0x72): cambia un único bit.

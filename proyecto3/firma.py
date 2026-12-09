@@ -95,6 +95,10 @@ def padding_sha(m):
     return bits
 
 def sha_256(m):
+
+    if len(m) >= (1 << 64):
+       raise ValueError("El mensaje supera la longitud maxima de 2^64 - 1 bits")
+    
     datos = padding_sha(m)
     H = H_INICIAL.copy()
 
@@ -167,9 +171,9 @@ def derivar_K(q,x,h1):
     sep0 = bitarray('00000000',endian='big')
     sep1 = bitarray('00000001',endian='big')
 
-    x_bits = int_a_bitarray(x,n_bits)
-    z_int = bitarray_a_int(h1[:N])
-    z_bits = int_a_bitarray(z_int % q, n_bits)
+    x_bits = int2ba(x,length=n_bits, endian='big')
+    z_int = ba2int(h1[:N])
+    z_bits = int2ba(z_int % q, length=n_bits, endian='big')
 
     K = hmac(K, V + sep0 + x_bits + z_bits)
     V = hmac(K, V)
@@ -178,35 +182,36 @@ def derivar_K(q,x,h1):
 
     while True:
         V = hmac(K, V)
-        k = bitarray_a_int(V[:N])
+        k = ba2int(V[:N])
 
         if(1 <= k < q):
-            return k
+            yield k
 
         K = hmac(K, V + sep0)
         V = hmac(K, V)
 
 def firma(m, p,q,g, x):
 
+    if not(1 <= x < q):
+        raise ValueError("Clave privada x fuera de rango [1, q-1]")
+
     N = q.bit_length()
-    m_bits = bytes_a_bitarray(m)
+    h1 = sha_256(bytes_a_bitarray(m))
+    z = ba2int(h1[:N])
 
-    h1 = sha_256(m_bits)
-    z = bitarray_a_int(h1[:N])
+    for k in derivar_K(q, x, h1):
+        r = pow(g, k, p) % q
+        if r == 0:
+            continue
 
-    k = derivar_K(q, x, h1)
-    r = pow(g, k, p) % q
-    K_inv = pow(k, -1, q)
-    s = (K_inv * (z + x * r)) % q
- 
-    return (r,s)
+        K_inv = pow(k, -1, q)
+        s = (K_inv * (z + x * r)) % q
 
+        if s != 0:
+            return (r,s)
 
-def int_a_bitarray(num,bits):
-    return int2ba(num, length=bits, endian='big')
-
-def bitarray_a_int(bitarr):
-    return ba2int(bitarr)
+def sha256_bytes(m):
+    return sha_256(bytes_a_bitarray(m)).tobytes()
 
 def bytes_a_bitarray(bites):
 
