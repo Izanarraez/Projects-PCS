@@ -213,9 +213,12 @@ def firma(m, p,q,g, x):
 def sha256_bytes(m):
     return sha_256(bytes_a_bitarray(m)).tobytes()
 
-def bytes_a_bitarray(bites):
+def bytes_a_bitarray(datos):
+
+    if isinstance(datos,bitarray):
+        return datos.copy()
 
     bitarr = bitarray(endian='big')
-    bitarr.frombytes(bites)
+    bitarr.frombytes(datos)
 
     return bitarr

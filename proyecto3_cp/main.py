@@ -21,13 +21,15 @@ def cargar_txt(ruta):
     datos = {}
     with open(ruta, 'r', encoding='utf-8') as f:
             for linea in f:
-                 linea = linea.strip()
+                linea = linea.strip()
 
-                 if "=" not in linea:
-                      raise ValueError(f"Formato invalido")
+                if not linea:
+                    continue
+                if "=" not in linea:
+                    raise ValueError(f"Formato invalido")
 
-                 clave, valor = linea.split("=", 1)
-                 datos[clave.strip()] = valor.strip()
+                clave, valor = linea.split("=", 1)
+                datos[clave.strip()] = valor.strip()
 
     return datos
 
@@ -49,29 +51,29 @@ def texto_a_bitarray(texto):
     return bits
 
 def verificacion_integridad_y_clave(m, r, s, p, q, g, y):
-     if not (0 < r < q and 0 < s < q):
-          return False #Valores r y s fuera de rango
+    if not (0 < r < q and 0 < s < q):
+        return False, "Invalida (Valores (r, s) fuera de rango)"
 
-     if not (1 < y < p) or dsa.potencia_modular(y, q, p) != 1:
-          return False #La clave y ha sido alterada
+    if not (1 < y < p) or dsa.potencia_modular(y, q, p) != 1:
+        return False, "Invalida (La clave publica ha sido alterada)"
 
-     if dsa.verificar_firma(m, r, s, p, q, g, y):
-          return True
-     else:
-          return False #Mensaje manipulado o no corresponde la clave
+    if dsa.verificar_firma(m, r, s, p, q, g, y):
+        return True, "Valida (Mensaje integro y clave valida)"
+    else:
+        return False, "Invalida (Mensaje manipulado o no corresponde la clave)" 
 
 
 def generar_claves():
      
-    t_bits = input("Introduce tamaño de p (2048 o 3072)").strip()
-    bits_p = input(t_bits) if t_bits else 2048
+    t_bits = input("Introduce tamaño de p (2048 o 3072):").strip()
+    bits_p = int(t_bits) if t_bits else 2048
 
     p, q = dsa.generar_p_q(bits_p)
     g = dsa.calcular_g(p, q)
     x, y = dsa.generar_claves(p, q, g)
 
-    clave_publica = input("Nombre de fichero donde se guarda la clave publica ej publica.txt").strip() or "publica.txt"
-    clave_privada = input("Nombre de fichero donde se guarda la clave privada ej privada.txt").strip() or "privada.txt"
+    clave_publica = input("Nombre de fichero donde se guarda la clave publica ej publica.txt:").strip() or "publica.txt"
+    clave_privada = input("Nombre de fichero donde se guarda la clave privada ej privada.txt:").strip() or "privada.txt"
 
     guardar_en_txt(clave_publica,{"L":bits_p,"N":256,"p":hex(p),"q":hex(q),"g":hex(g),"y":hex(y)})
     guardar_en_txt(clave_privada,{"p":hex(p),"q":hex(q),"g":hex(g),"x":hex(x),"y":hex(y)})
@@ -79,7 +81,7 @@ def generar_claves():
     print(f"Claves guardadas {clave_publica} y {clave_privada} ")
 
 def firmar_texto():
-    clave_privada = input("Nombre del fichero de clave privada").strip() or "privada.txt"
+    clave_privada = input("Nombre del fichero de clave privada:").strip() or "privada.txt"
     claves = cargar_txt(clave_privada)
 
     m = input("Escribe un mensaje para firmar:")
@@ -99,9 +101,9 @@ def firmar_texto():
     print(f"Verificacion: {ver}")
 
 def firmar_fichero():
-    ruta_en = input("Introducce la ruta del fichero a firmar").strip() or "entrada.txt"
-    clave_privada = input("Introduce la ruta de la clave privada").strip() or "privada.txt"
-    ruta_fir = input("Introduce la ruta de salida de firchero firmado").strip() or "firma.txt"
+    ruta_en = input("Introducce la ruta del fichero a firmar:").strip() or "texto.txt"
+    clave_privada = input("Introduce la ruta de la clave privada:").strip() or "privada.txt"
+    ruta_fir = input("Introduce la ruta de salida de firchero firmado:").strip() or "firma.txt"
 
     m_bytes = leer_fichero(ruta_en)
     claves = cargar_txt(clave_privada)
@@ -122,9 +124,9 @@ def firmar_fichero():
 
 def verificar_firma_fichero():
 
-    fich_origin = input("Introducce la ruta del fichero a firmar").strip() or "entrada.txt"
-    clave_publica = input("Introduce la ruta de la clave publica").strip() or "publica.txt"
-    fich_fir = input("Introduce la ruta de salida de firchero firmado").strip() or "firma.txt"
+    fich_origin = input("Introducce la ruta del fichero original a verificar:").strip() or "texto.txt"
+    clave_publica = input("Introduce la ruta de la clave publica:").strip() or "publica.txt"
+    fich_fir = input("Introduce la ruta de salida de firchero con la firma:").strip() or "firma.txt"
 
     m_origin = leer_fichero(fich_origin)
     clave = cargar_txt(clave_publica)
@@ -134,80 +136,111 @@ def verificar_firma_fichero():
     q = int(clave["q"], 16)
     g = int(clave["g"], 16)
     y = int(clave["y"], 16)
-    r = int(clave["r"], 16)
-    s = int(clave["s"], 16)
+    r = int(firma["r"], 16)
+    s = int(firma["s"], 16)
 
     _, ver = verificacion_integridad_y_clave(m_origin, r, s, p, q, g, y)
     print(f"Verificacion: {ver}")
 
 def pruebas_manipulacion():
 
-    ruta_en = input("Introducce la ruta del fichero original").strip() or "entrada.txt"
-    clave_publica = input("Introduce la ruta de la clave publica").strip() or "publica.txt"
-    ruta_fir = input("Introduce la ruta de salida de firchero firmado").strip() or "firma.txt"
+    ruta_en = input("Introducce la ruta del fichero original:").strip() or "texto.txt"
+    clave_publica = input("Introduce la ruta de la clave publica:").strip() or "publica.txt"
+    ruta_fir = input("Introduce la ruta de salida de firchero firmado:").strip() or "firma.txt"
+    clave_publica2 = input("Introduce la ruta de la clave publica del usuario 2:").strip() or "publica2.txt"
+    clave_privada2 = input("Introduce la ruta de de la clave privada del usuario 2:").strip() or "privada2.txt"
 
-    m_origin = leer_fichero(ruta_en)
+    m_origin = leer_fichero_bitarray(ruta_en)
     clave = cargar_txt(clave_publica)
     firma = cargar_txt(ruta_fir)
+    clave2 = cargar_txt(clave_publica2)
+    firma2 = cargar_txt(clave_privada2)
 
     p = int(clave["p"], 16)
     q = int(clave["q"], 16)
     g = int(clave["g"], 16)
     y = int(clave["y"], 16)
-    r = int(clave["r"], 16)
-    s = int(clave["s"], 16)
+    r = int(firma["r"], 16)
+    s = int(firma["s"], 16)
+
+    p2 = int(clave2["p"], 16)
+    q2 = int(clave2["q"], 16)
+    g2 = int(clave2["g"], 16)
+    y2 = int(clave2["y"], 16)
+    x2 = int(firma2["x"], 16)
 
     _, msg_normal = verificacion_integridad_y_clave(m_origin, r, s, p, q, g, y)
-    print(f"Fichero y clave sin alterar {msg_normal}")
+    print(f"Fichero y clave sin alterar: {msg_normal}")
 
-    m_manipul = bytes([m_origin[0]^1] + m_origin[1:])
+    m_manipul = m_origin.copy()
+    if len(m_manipul) > 0:
+        m_manipul.invert(0)
+    else:
+        m_manipul.append(1)
+
     _, msg_mani = verificacion_integridad_y_clave(m_manipul, r, s, p, q, g, y)
-    print(f"Mensaje manipulado {msg_mani}")
+    print(f"Mensaje manipulado: {msg_mani}")
 
-    _, otr_clav = dsa.generar_claves(p, q, g)
-    _, msg_otr_clav = verificacion_integridad_y_clave(m_origin, r, s, p, q, g, otr_clav)
-    print(f"Mensaje con otras claves de otro usuario {msg_otr_clav}")
+    _, fm1_otr_clav = verificacion_integridad_y_clave(m_origin, r, s, p2, q2, g2, y2)
+    print(f"Firma del Usuario 1 verificada con las claves publicas del segundo Usuario: {fm1_otr_clav}")
 
-    _, msg_clav_pub_corrup = verificacion_integridad_y_clave(m_origin, r, s, p, q, g, y ^ 1)
-    print(f"Mensaje con clave publica corrupta {msg_otr_clav}")
+    r2, s2 = fm.firma(m_origin,p2, q2, g2, x2)
+    _, fm2_otr_clav = verificacion_integridad_y_clave(m_origin, r2, s2, p, q, g, y)
+    print(f"Firma del Usuario 2 verificada con las claves publicas del primer Usuario: {fm2_otr_clav}")
 
-    _, msg_firm_alt = verificacion_integridad_y_clave(m_origin, r ^ 1, s, p, q, g, y)
-    print(f"Firma alterada {msg_firm_alt}")
+    _, clav_pub_corrup = verificacion_integridad_y_clave(m_origin, r, s, p, q, g, y ^ 1)
+    print(f"Clave publica corrupta: {clav_pub_corrup}")
+
+    _, firm_alt = verificacion_integridad_y_clave(m_origin, r ^ 1, s, p, q, g, y)
+    print(f"Firma alterada: {firm_alt}")
+
+    _, fr_rango_r = verificacion_integridad_y_clave(m_origin, 0, s, p, q, g, y)
+    print(f"Firma con r fuera de rango: {fr_rango_r}")
+
+    _, fr_rango_s = verificacion_integridad_y_clave(m_origin, r, q, p, q, g, y)
+    print(f"Firma con s fuera de rango: {fr_rango_s}")
 
 def calcular_sha256():
 
     while True:
         menu_sha256()
-        opcion = input("Elige una opcion:")
+        opcion = input("Elige una opcion:").strip()
 
         if opcion == "3":
             break
-
-        if opcion == "1":
+        elif opcion == "1":
             m = input("Introduce un mensaje:")
             m_bits = texto_a_bitarray(m)
         elif opcion == "2":
-            ruta_fich = input("Ruta del fichero para pasar a sha256:")
+            ruta_fich = input("Ruta del fichero para pasar a sha256:").strip() or "texto.txt"
             m_bits = leer_fichero_bitarray(ruta_fich)
         else:
             print("Opcion no valida")
+            continue
 
         bits = fm.sha_256(m_bits)
         hexa = bits.tobytes().hex()
 
-        
+        print(f"Longitud entrada: {len(m_bits)} bits {len(m_bits) // 8} bytes")
+        print(f"sha256 en hexadecimal: {hexa} ")
+        print(f"sha256 de 256 bits: {bits.to01()}")
 
-        
+        guardar = input("Quiere guardar el resultado en un fichero:").strip().lower()
+
+        if guardar in ("s","si"):
+            fich_sal = input("Introduce el nombre del fichero seguido de .txt:").strip() or "sha256.txt"
+            guardar_en_txt(fich_sal, {"Longitud_bits":len(m_bits), "sha256_hex":hexa, "sha256_bin":bits.to01()})
+            print("Se ha guardado correctamente")
 
 
 def menu():
-    print("Sistema de firma DSA (sha-256)")
+    print("\nSistema de firma DSA (sha-256)")
     print("*" * 20)
     print("1. Generar parametros y claves en fichero")
     print("2. Firmar mensaje por consola")
     print("3. Firmar fichero")
     print("4. Verificar firma de fichero")
-    print("5. Verificar firma de fichero")
+    print("5. Calcular hash sha256")
     print("6. Realizar pruebas de manipulacion")
     print("7. Salir")
 
