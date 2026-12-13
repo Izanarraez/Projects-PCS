@@ -3,23 +3,23 @@ import os
 import dsa as dsa
 import firma as fm
 
-def leer_fichero(ruta):
-    if not os.path.isfile(ruta):
-        raise FileNotFoundError("No se encuentra el fichero en la ruta introducida")
+def leer_fichero(fich):
+    if not os.path.isfile(fich):
+        raise FileNotFoundError("No se encuentra el fichero")
 
-    with open(ruta, 'rb') as f:
+    with open(fich, 'rb') as f:
         return f.read()
 
-def guardar_en_txt(ruta, datos):
-    with open(ruta, 'w', encoding='utf-8') as f:
+def guardar_en_txt(fich, datos):
+    with open(fich, 'w', encoding='utf-8') as f:
         for clave, valor in datos.items():
             f.write(f"{clave} = {valor}\n")
 
-def cargar_txt(ruta):
-    if not os.path.isfile(ruta):
-            raise FileNotFoundError("No se encuentra el fichero en la ruta introducida")
+def cargar_txt(fich):
+    if not os.path.isfile(fich):
+            raise FileNotFoundError("No se encuentra el fichero")
     datos = {}
-    with open(ruta, 'r', encoding='utf-8') as f:
+    with open(fich, 'r', encoding='utf-8') as f:
             for linea in f:
                 linea = linea.strip()
 
@@ -33,12 +33,12 @@ def cargar_txt(ruta):
 
     return datos
 
-def leer_fichero_bitarray(ruta):
-    if not os.path.isfile(ruta):
-        raise FileNotFoundError("No se encuentra el fichero en la ruta introducida")
+def leer_fichero_bitarray(fich):
+    if not os.path.isfile(fich):
+        raise FileNotFoundError("No se encuentra el fichero")
 
     bits = bitarray(endian='big')
-    with open(ruta, 'rb') as f:
+    with open(fich, 'rb') as f:
         bits.fromfile(f)
 
     return bits
@@ -95,17 +95,17 @@ def firmar_texto():
 
     r, s = fm.firma(m_bytes, p, q, g, x)
     print(f"Firma generada")
-    print(f"r = {hex(r)} y s = {hex(s)}")
+    print(f"r = {hex(r)}\ns = {hex(s)}")
 
     _, ver = verificacion_integridad_y_clave(m_bytes, r, s, p, q, g, y)
     print(f"Verificacion: {ver}")
 
 def firmar_fichero():
-    ruta_en = input("Introducce la ruta del fichero a firmar:").strip() or "texto.txt"
-    clave_privada = input("Introduce la ruta de la clave privada:").strip() or "privada.txt"
-    ruta_fir = input("Introduce la ruta de salida de firchero firmado:").strip() or "firma.txt"
+    fich_en = input("Introducce el nombre del fichero a firmar:").strip() or "texto.txt"
+    clave_privada = input("Introduce el nombre del fichero con clave privada:").strip() or "privada.txt"
+    fich_fir = input("Introduce el nombre del fichero firmado:").strip() or "firma.txt"
 
-    m_bytes = leer_fichero(ruta_en)
+    m_bytes = leer_fichero(fich_en)
     claves = cargar_txt(clave_privada)
 
     p = int(claves["p"], 16)
@@ -116,17 +116,17 @@ def firmar_fichero():
     sha = fm.sha256_bytes(m_bytes).hex()
     r, s = fm.firma(m_bytes,p,q,g,x)
 
-    guardar_en_txt(ruta_fir,{"Ruta de fichero":ruta_en,"sha256":sha,"r":hex(r),"s":hex(s)})
+    guardar_en_txt(fich_fir,{"Ruta de fichero":fich_en,"sha256":sha,"r":hex(r),"s":hex(s)})
 
-    print(f"Fichero {ruta_en} ha sido firmado")
+    print(f"Fichero {fich_en} ha sido firmado")
     print(f"sha-256: {sha}")
-    print(f"Ha sido guardado en {ruta_fir}")
+    print(f"Ha sido guardado en {fich_fir}")
 
 def verificar_firma_fichero():
 
-    fich_origin = input("Introducce la ruta del fichero original a verificar:").strip() or "texto.txt"
-    clave_publica = input("Introduce la ruta de la clave publica:").strip() or "publica.txt"
-    fich_fir = input("Introduce la ruta de salida de firchero con la firma:").strip() or "firma.txt"
+    fich_origin = input("Introducce el nombre del fichero a verificar:").strip() or "texto.txt"
+    clave_publica = input("Introduce el nombre del fichero con clave publica:").strip() or "publica.txt"
+    fich_fir = input("Introduce el nombre del fichero con la firma:").strip() or "firma.txt"
 
     m_origin = leer_fichero(fich_origin)
     clave = cargar_txt(clave_publica)
@@ -144,15 +144,15 @@ def verificar_firma_fichero():
 
 def pruebas_manipulacion():
 
-    ruta_en = input("Introducce la ruta del fichero original:").strip() or "texto.txt"
-    clave_publica = input("Introduce la ruta de la clave publica:").strip() or "publica.txt"
-    ruta_fir = input("Introduce la ruta de salida de firchero firmado:").strip() or "firma.txt"
-    clave_publica2 = input("Introduce la ruta de la clave publica del usuario 2:").strip() or "publica2.txt"
-    clave_privada2 = input("Introduce la ruta de de la clave privada del usuario 2:").strip() or "privada2.txt"
+    fich_en = input("Introducce el nombre del fichero original:").strip() or "texto.txt"
+    clave_publica = input("Introduce el nombre del fichero con clave publica:").strip() or "publica.txt"
+    fich_fir = input("Introduce el nombre del fichero firmado:").strip() or "firma.txt"
+    clave_publica2 = input("Introduce el nombre del fichero con clave publica del usuario 2:").strip() or "publica2.txt"
+    clave_privada2 = input("Introduce el nombre del fichero con clave privada del usuario 2:").strip() or "privada2.txt"
 
-    m_origin = leer_fichero_bitarray(ruta_en)
+    m_origin = leer_fichero_bitarray(fich_en)
     clave = cargar_txt(clave_publica)
-    firma = cargar_txt(ruta_fir)
+    firma = cargar_txt(fich_fir)
     clave2 = cargar_txt(clave_publica2)
     firma2 = cargar_txt(clave_privada2)
 
@@ -229,14 +229,14 @@ def calcular_sha256():
 
         if guardar in ("s","si"):
             fich_sal = input("Introduce el nombre del fichero seguido de .txt:").strip() or "sha256.txt"
-            guardar_en_txt(fich_sal, {"Longitud_bits":len(m_bits), "sha256_hex":hexa, "sha256_bin":bits.to01()})
+            guardar_en_txt(fich_sal, {"Longitud_bits":len(m_bits), "Longitud_bytes":(len(m_bits) // 8), "sha256_hex":hexa, "sha256_bin":bits.to01()})
             print("Se ha guardado correctamente")
 
 
 def menu():
     print("\nSistema de firma DSA (sha-256)")
     print("*" * 20)
-    print("1. Generar parametros y claves en fichero")
+    print("1. Generar parametros (p, q, g) y claves (x, y) en fichero")
     print("2. Firmar mensaje por consola")
     print("3. Firmar fichero")
     print("4. Verificar firma de fichero")
